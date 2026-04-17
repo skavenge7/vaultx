@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VaultX — Enterprise Wallet</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&family=Instrument+Serif:ital@0;1&family=Cabinet+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.7.1/dist/ethers.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0c0c0f;--bg2:#111116;--bg3:#18181f;--bg4:#1e1e27;
+  --glass:rgba(255,255,255,0.03);--glass2:rgba(255,255,255,0.055);
+  --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+  --purple:#9d4edd;--purple2:#c77dff;--purple3:rgba(157,78,221,0.14);--purple4:rgba(157,78,221,0.06);
+  --green:#00d395;--red:#ff4d6d;--amber:#ffbe0b;--blue:#4cc9f0;
+  --text:#eeeef5;--text2:#9898b0;--text3:#46465a;
+  --font:'Cabinet Grotesk',sans-serif;--mono:'DM Mono',monospace;--serif:'Instrument Serif',serif;
+  --r:12px;--blur:blur(14px);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html{font-size:14px;}scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+body::before{content:'';position:fixed;inset:0;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 15% 5%,rgba(157,78,221,0.08) 0%,transparent 60%),
+             radial-gradient(ellipse 50% 40% at 85% 90%,rgba(76,201,240,0.05) 0%,transparent 60%);
+  pointer-events:none;}
+.hidden{display:none!important;}
+
+/* ── TYPOGRAPHY ── */
+h1{font-family:var(--serif);font-size:2.6rem;font-weight:400;font-style:italic;letter-spacing:-0.01em;}
+h2{font-size:1.1rem;font-weight:800;letter-spacing:-0.02em;}
+h3{font-size:.85rem;font-weight:700;letter-spacing:-0.01em;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:3px;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px;}
+
+/* ── GLASS CARD ── */
+.card{background:var(--glass);backdrop-filter:var(--blur);border:1px solid var(--border);border-radius:var(--r);transition:border-color .2s;}
+.card:hover{border-color:var(--border2);}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 18px;height:40px;border-radius:9px;border:1px solid var(--border2);background:var(--glass2);color:var(--text2);font-family:var(--font);font-size:13px;font-weight:600;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.btn:hover{border-color:var(--purple);color:var(--purple2);background:var(--purple4);}
+.btn-primary{background:var(--purple);border-color:var(--purple);color:#fff;box-shadow:0 0 20px rgba(157,78,221,0.3);}
+.btn-primary:hover{background:var(--purple2);border-color:var(--purple2);box-shadow:0 0 30px rgba(157,78,221,0.5);color:#fff;}
+.btn-danger{border-color:rgba(255,77,109,.3);color:var(--red);}
+.btn-danger:hover{background:rgba(255,77,109,.08);border-color:var(--red);}
+.btn-sm{height:30px;padding:0 12px;font-size:11px;border-radius:7px;}
+.btn-lg{height:48px;padding:0 28px;font-size:15px;border-radius:11px;}
+.btn:disabled{opacity:.4;cursor:not-allowed;}
+
+/* ── INPUTS ── */
+.input-group{display:flex;flex-direction:column;gap:6px;margin-bottom:14px;}
+.input-label{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.14em;}
+.input{width:100%;background:var(--bg3);border:1px solid var(--border2);border-radius:9px;padding:11px 14px;color:var(--text);font-family:var(--font);font-size:13px;outline:none;transition:border-color .2s,box-shadow .2s;}
+.input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(157,78,221,.08);}
+.input::placeholder{color:var(--text3);}
+.input-hint{font-size:11px;color:var(--text3);}
+
+/* ── BADGE ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-family:var(--mono);font-size:9px;letter-spacing:.06em;}
+.badge-green{background:rgba(0,211,149,.08);color:var(--green);border:1px solid rgba(0,211,149,.2);}
+.badge-red{background:rgba(255,77,109,.08);color:var(--red);border:1px solid rgba(255,77,109,.2);}
+.badge-purple{background:var(--purple3);color:var(--purple2);border:1px solid rgba(157,78,221,.25);}
+.badge-amber{background:rgba(255,190,11,.08);color:var(--amber);border:1px solid rgba(255,190,11,.2);}
+.badge-blue{background:rgba(76,201,240,.08);color:var(--blue);border:1px solid rgba(76,201,240,.2);}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px;pointer-events:none;}
+.toast-item{background:var(--bg4);border:1px solid var(--border2);border-radius:10px;padding:12px 16px;font-size:12px;font-weight:600;min-width:260px;max-width:360px;box-shadow:0 8px 32px rgba(0,0,0,.4);animation:toastIn .3s ease;pointer-events:all;}
+.toast-item.success{border-color:rgba(0,211,149,.3);color:var(--green);}
+.toast-item.error{border-color:rgba(255,77,109,.3);color:var(--red);}
+.toast-item.info{border-color:rgba(157,78,221,.3);color:var(--purple2);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;z-index:900;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s ease;}
+.modal{background:var(--bg2);border:1px solid var(--border2);border-radius:16px;padding:28px;width:100%;max-width:460px;position:relative;animation:modalIn .25s ease;}
+@keyframes modalIn{from{opacity:0;transform:translateY(12px);}to{opacity:1;transform:translateY(0);}}
+.modal-title{font-size:16px;font-weight:800;letter-spacing:-.02em;margin-bottom:4px;}
+.modal-sub{font-size:12px;color:var(--text3);margin-bottom:20px;}
+.modal-close{position:absolute;top:16px;right:16px;background:none;border:none;color:var(--text3);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px;}
+.modal-close:hover{color:var(--text);background:var(--glass2);}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* ──────────────────────────────
+   VIEW: LOADING
+────────────────────────────── */
+#view-loading{position:fixed;inset:0;z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);}
+.loading-logo{font-family:var(--serif);font-size:3rem;font-style:italic;color:var(--purple2);margin-bottom:8px;animation:pulse 2s ease infinite;}
+.loading-sub{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.2em;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+.loader{width:32px;height:2px;background:var(--border2);border-radius:2px;overflow:hidden;margin-top:24px;}
+.loader-fill{height:100%;background:var(--purple);border-radius:2px;animation:load 1.2s ease infinite;}
+@keyframes load{0%{width:0;margin-left:0;}50%{width:100%;margin-left:0;}100%{width:0;margin-left:100%;}}
+
+/* ──────────────────────────────
+   VIEW: ONBOARDING
+────────────────────────────── */
+#view-onboarding{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px;}
+.onboard-box{width:100%;max-width:440px;}
+.onboard-logo{text-align:center;margin-bottom:32px;}
+.onboard-logo h1{color:var(--purple2);}
+.onboard-logo p{font-family:var(--mono);font-size:10px;color:var(--text3);letter-spacing:.18em;margin-top:4px;}
+.onboard-tabs{display:flex;gap:4px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:20px;}
+.onboard-tab{flex:1;padding:8px;border-radius:7px;text-align:center;cursor:pointer;font-size:12px;font-weight:700;color:var(--text3);transition:all .15s;}
+.onboard-tab.active{background:var(--purple3);color:var(--purple2);border:1px solid rgba(157,78,221,.25);}
+
+/* Mnemonic grid */
+.mnemonic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;}
+.mnemonic-word{background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-family:var(--mono);font-size:11px;display:flex;align-items:center;gap:6px;}
+.word-num{color:var(--text3);font-size:9px;min-width:16px;}
+.word-val{color:var(--purple2);font-weight:500;}
+
+/* Mnemonic input grid */
+.mnemonic-input-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0;}
+.mnemonic-input-grid input{background:var(--bg3);border:1px solid var(--border2);border-radius:7px;padding:7px 8px;font-family:var(--mono);font-size:11px;color:var(--text);outline:none;text-align:center;}
+.mnemonic-input-grid input:focus{border-color:var(--purple);}
+
+/* Warning box */
+.warning-box{background:rgba(255,190,11,.05);border:1px solid rgba(255,190,11,.2);border-radius:9px;padding:12px 14px;margin:10px 0;font-size:11px;color:var(--amber);line-height:1.6;}
+
+/* ──────────────────────────────
+   VIEW: LOCKED
+────────────────────────────── */
+#view-locked{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--bg);padding:20px;}
+.lock-box{width:100%;max-width:380px;text-align:center;}
+.lock-icon{font-size:48px;margin-bottom:16px;animation:float 3s ease infinite;}
+@keyframes float{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.lock-box h2{margin-bottom:6px;}
+.lock-box p{font-size:12px;color:var(--text3);margin-bottom:24px;}
+.lock-addr{font-family:var(--mono);font-size:10px;color:var(--text2);background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:7px 12px;margin-bottom:20px;letter-spacing:.05em;}
+
+/* ──────────────────────────────
+   DASHBOARD LAYOUT
+────────────────────────────── */
+#view-dashboard{position:relative;z-index:1;display:flex;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{width:210px;flex-shrink:0;display:flex;flex-direction:column;background:rgba(12,12,15,.9);backdrop-filter:var(--blur);border-right:1px solid var(--border);position:sticky;top:0;height:100vh;overflow-y:auto;}
+.sb-logo{padding:22px 18px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.sb-logomark{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--purple),#4cc9f0);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff;box-shadow:0 0 16px rgba(157,78,221,.35);}
+.sb-logoname{font-size:14px;font-weight:800;letter-spacing:-.02em;}
+.sb-tag{font-family:var(--mono);font-size:8px;color:var(--text3);letter-spacing:.14em;display:block;margin-top:1px;}
+
+.sb-section{padding:14px 10px 6px;}
+.sb-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.15em;padding:0 8px;margin-bottom:4px;}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;cursor:pointer;transition:all .15s;color:var(--text3);font-size:12px;font-weight:600;border:1px solid transparent;}
+.nav-item:hover{background:var(--glass2);color:var(--text2);}
+.nav-item.active{background:var(--purple3);color:var(--purple2);border-color:rgba(157,78,221,.2);}
+.nav-icon{font-size:13px;width:16px;text-align:center;flex-shrink:0;}
+
+.sb-wallet-section{padding:14px 10px;border-top:1px solid var(--border);margin-top:auto;}
+.sb-wallet-item{display:flex;align-items:center;gap:8px;padding:8px 8px;border-radius:8px;cursor:pointer;transition:background .15s;margin-bottom:2px;}
+.sb-wallet-item:hover{background:var(--glass2);}
+.sb-wallet-item.active{background:var(--purple4);}
+.sb-avatar{width:26px;height:26px;border-radius:7px;background:linear-gradient(135deg,var(--purple),#4cc9f0);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;color:#fff;flex-shrink:0;}
+.sb-wname{font-size:11px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sb-waddr{font-family:var(--mono);font-size:9px;color:var(--text3);}
+.sb-lock-btn{display:flex;align-items:center;gap:6px;width:100%;padding:8px 10px;border-radius:8px;background:none;border:1px solid rgba(255,77,109,.15);color:var(--red);font-family:var(--font);font-size:11px;font-weight:600;cursor:pointer;margin-top:8px;transition:all .15s;}
+.sb-lock-btn:hover{background:rgba(255,77,109,.08);border-color:var(--red);}
+
+/* MAIN */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column;}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 24px;border-bottom:1px solid var(--border);background:rgba(12,12,15,.85);backdrop-filter:var(--blur);position:sticky;top:0;z-index:50;}
+.topbar-title{font-size:15px;font-weight:800;letter-spacing:-.02em;}
+.topbar-breadcrumb{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;margin-top:1px;}
+.topbar-right{display:flex;align-items:center;gap:8px;}
+.security-chip{display:flex;align-items:center;gap:5px;padding:4px 10px;border-radius:20px;background:rgba(0,211,149,.06);border:1px solid rgba(0,211,149,.18);font-family:var(--mono);font-size:9px;color:var(--green);letter-spacing:.06em;}
+.sdot{width:5px;height:5px;border-radius:50%;background:var(--green);box-shadow:0 0 5px var(--green);animation:blink 2s ease infinite;}
+@keyframes blink{0%,100%{opacity:1;}50%{opacity:.3;}}
+
+/* CONTENT PANELS */
+.panel{display:none;padding:22px 24px;flex:1;}
+.panel.active{display:block;}
+
+/* ──────────────────────────────
+   DASHBOARD PANEL
+────────────────────────────── */
+
+/* HERO */
+.hero{background:var(--glass);backdrop-filter:var(--blur);border:1px solid var(--border);border-radius:16px;padding:26px 28px;margin-bottom:18px;position:relative;overflow:hidden;animation:slideUp .4s ease;}
+.hero::after{content:'';position:absolute;top:-80px;right:-60px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle,rgba(157,78,221,.09) 0%,transparent 70%);pointer-events:none;}
+@keyframes slideUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:translateY(0);}}
+.hero-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.16em;margin-bottom:8px;}
+.balance-row{display:flex;align-items:flex-end;gap:8px;margin-bottom:4px;}
+.balance-sym{font-size:22px;font-weight:700;color:var(--text3);line-height:1.8;}
+.balance-int{font-family:var(--serif);font-size:56px;font-style:italic;font-weight:400;letter-spacing:-.02em;line-height:1;color:var(--text);}
+.balance-dec{font-size:28px;font-weight:600;color:var(--text3);}
+.balance-change{font-size:12px;font-weight:600;margin-top:6px;}
+.chain-pill{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;font-family:var(--mono);font-size:9px;cursor:pointer;transition:all .15s;border:1px solid var(--border);background:var(--glass2);color:var(--text3);}
+.chain-pill.active{border-color:var(--purple);background:var(--purple4);color:var(--purple2);}
+.chain-pills{display:flex;gap:5px;flex-wrap:wrap;margin-top:14px;}
+.hero-actions{display:flex;gap:8px;margin-top:20px;}
+.act-btn{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 14px;border-radius:9px;border:1px solid var(--border2);background:var(--glass2);color:var(--text2);cursor:pointer;transition:all .15s;font-size:10px;font-weight:700;min-width:60px;}
+.act-btn:hover{border-color:var(--purple);color:var(--purple2);background:var(--purple4);}
+.act-icon{font-size:18px;}
+
+/* METRICS */
+.metrics-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px;animation:slideUp .4s ease .08s both;}
+.metric{padding:16px 18px;}
+.metric-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.14em;margin-bottom:8px;}
+.metric-val{font-size:22px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;}
+.metric-sub{font-size:10px;color:var(--text3);margin-top:3px;font-family:var(--mono);}
+
+/* GRID */
+.dash-grid{display:grid;grid-template-columns:1.55fr 1fr;gap:16px;animation:slideUp .4s ease .16s both;}
+
+/* ASSET LIST */
+.asset-list{display:flex;flex-direction:column;gap:2px;margin-top:4px;}
+.asset-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;transition:background .15s;cursor:pointer;}
+.asset-row:hover{background:var(--glass2);}
+.asset-icon{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.asset-name-col{flex:1;min-width:0;}
+.asset-sym{font-size:13px;font-weight:700;}
+.asset-full{font-size:10px;color:var(--text3);}
+.asset-balance{text-align:right;min-width:80px;}
+.asset-usd{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;}
+.asset-native{font-family:var(--mono);font-size:10px;color:var(--text3);}
+.asset-change{min-width:52px;text-align:right;font-size:12px;font-weight:700;}
+
+/* TX FEED */
+.tx-list{display:flex;flex-direction:column;gap:2px;margin-top:4px;}
+.tx-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;transition:background .15s;cursor:pointer;}
+.tx-row:hover{background:var(--glass2);}
+.tx-icon{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.tx-type-send{background:rgba(255,77,109,.08);border:1px solid rgba(255,77,109,.15);}
+.tx-type-recv{background:rgba(0,211,149,.08);border:1px solid rgba(0,211,149,.15);}
+.tx-type-swap{background:rgba(76,201,240,.08);border:1px solid rgba(76,201,240,.15);}
+.tx-info{flex:1;min-width:0;}
+.tx-label{font-size:12px;font-weight:700;}
+.tx-meta{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-val{text-align:right;}
+.tx-amount{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
+.tx-hash{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;}
+.card-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 10px;border-bottom:1px solid var(--border);}
+.card-title{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.15em;}
+
+/* ──────────────────────────────
+   SEND PANEL
+────────────────────────────── */
+.send-wrap{max-width:520px;}
+.send-form{padding:20px;}
+.chain-selector{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:16px;}
+.chain-opt{padding:10px 8px;border-radius:9px;border:1px solid var(--border);background:var(--glass);text-align:center;cursor:pointer;transition:all .15s;}
+.chain-opt:hover{border-color:var(--purple2);background:var(--purple4);}
+.chain-opt.active{border-color:var(--purple);background:var(--purple3);}
+.chain-opt-icon{font-size:20px;margin-bottom:4px;}
+.chain-opt-name{font-size:11px;font-weight:700;}
+.chain-opt-bal{font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px;}
+.max-btn{font-family:var(--mono);font-size:9px;background:var(--purple3);color:var(--purple2);border:1px solid rgba(157,78,221,.25);border-radius:4px;padding:2px 7px;cursor:pointer;transition:all .15s;}
+.max-btn:hover{background:var(--purple);color:#fff;}
+.gas-row{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:12px 14px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;}
+.gas-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.1em;}
+.gas-val{font-family:var(--mono);font-size:11px;color:var(--text2);}
+.tx-confirm{background:var(--bg3);border:1px solid rgba(157,78,221,.2);border-radius:9px;padding:14px;margin:12px 0;}
+.confirm-row{display:flex;justify-content:space-between;padding:5px 0;font-size:12px;border-bottom:1px solid var(--border);}
+.confirm-row:last-child{border:none;font-weight:800;padding-top:10px;}
+.confirm-key{color:var(--text3);}
+
+/* ──────────────────────────────
+   RECEIVE PANEL
+────────────────────────────── */
+.receive-wrap{max-width:460px;}
+.address-display{background:var(--bg3);border:1px solid var(--border2);border-radius:10px;padding:14px 16px;margin:14px 0;font-family:var(--mono);font-size:12px;word-break:break-all;line-height:1.7;color:var(--purple2);letter-spacing:.04em;}
+.qr-box{width:160px;height:160px;background:var(--bg3);border:1px solid var(--border2);border-radius:12px;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;}
+.qr-inner{width:120px;height:120px;display:grid;grid-template-columns:repeat(8,1fr);gap:2px;}
+.qr-cell{border-radius:1px;}
+
+/* ──────────────────────────────
+   HISTORY PANEL
+────────────────────────────── */
+.history-table{width:100%;border-collapse:collapse;}
+.history-table th{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.12em;padding:8px 12px;text-align:left;border-bottom:1px solid var(--border);}
+.history-table td{padding:12px 12px;border-bottom:1px solid rgba(255,255,255,.03);vertical-align:middle;}
+.history-table tr:hover td{background:var(--glass2);}
+
+/* ──────────────────────────────
+   SETTINGS PANEL
+────────────────────────────── */
+.settings-section{margin-bottom:24px;}
+.settings-label{font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.15em;margin-bottom:12px;}
+.settings-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--border);}
+.settings-row:last-child{border:none;}
+.settings-key{font-size:13px;font-weight:600;}
+.settings-desc{font-size:11px;color:var(--text3);margin-top:2px;}
+
+/* ──────────────────────────────
+   SPINNER
+────────────────────────────── */
+.spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.1);border-top-color:var(--purple2);border-radius:50%;animation:spin .6s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ──────────────────────────────
+   STATUS FOOTER
+────────────────────────────── */
+.status-footer{display:flex;align-items:center;justify-content:space-between;padding:8px 24px;background:rgba(157,78,221,.04);border-top:1px solid rgba(157,78,221,.08);}
+.status-item{display:flex;align-items:center;gap:5px;font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.08em;}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════
+     VIEW: LOADING
+════════════════════════════ -->
+<div id="view-loading">
+  <div class="loading-logo">VaultX</div>
+  <div class="loading-sub">ENTERPRISE WALLET // INITIALISING</div>
+  <div class="loader"><div class="loader-fill"></div></div>
+</div>
+
+<!-- ════════════════════════════
+     VIEW: ONBOARDING
+════════════════════════════ -->
+<div id="view-onboarding" class="hidden">
+  <div class="onboard-box">
+    <div class="onboard-logo">
+      <h1>VaultX</h1>
+      <p>NON-CUSTODIAL ENTERPRISE WALLET</p>
+    </div>
+    <div class="card" style="padding:24px;">
+      <div class="onboard-tabs">
+        <div class="onboard-tab active" onclick="switchOnboardTab('create')">Create New Wallet</div>
+        <div class="onboard-tab" onclick="switchOnboardTab('import')">Import Wallet</div>
+      </div>
+
+      <!-- CREATE TAB -->
+      <div id="tab-create">
+        <div id="create-step-1">
+          <div class="warning-box">⚠️ You are about to generate a new wallet. Write down your recovery phrase offline. VaultX is non-custodial — if you lose your phrase, your funds cannot be recovered.</div>
+          <div class="input-group">
+            <div class="input-label">WALLET NICKNAME</div>
+            <input class="input" id="create-nickname" placeholder="e.g. ETH Treasury" maxlength="30"/>
+          </div>
+          <div class="input-group">
+            <div class="input-label">ENCRYPTION PASSWORD</div>
+            <input class="input" id="create-password" type="password" placeholder="Strong password (min 8 chars)"/>
+            <div class="input-hint">Your private key is encrypted locally. This password never leaves your device.</div>
+          </div>
+          <div class="input-group">
+            <div class="input-label">CONFIRM PASSWORD</div>
+            <input class="input" id="create-password2" type="password" placeholder="Repeat password"/>
+          </div>
+          <button class="btn btn-primary" style="width:100%" onclick="generateNewWallet()">
+            <span id="create-btn-text">Generate Wallet</span>
+          </button>
+        </div>
+
+        <div id="create-step-2" class="hidden">
+          <div class="warning-box">🔐 Write these 12 words in order and store them safely. This is your ONLY backup.</div>
+          <div class="mnemonic-grid" id="mnemonic-display"></div>
+          <button class="btn btn-primary" style="width:100%;margin-top:8px" onclick="confirmMnemonicSaved()">
+            I've Written It Down — Continue →
+          </button>
+        </div>
+      </div>
+
+      <!-- IMPORT TAB -->
+      <div id="tab-import" class="hidden">
+        <div class="input-group">
+          <div class="input-label">WALLET NICKNAME</div>
+          <input class="input" id="import-nickname" placeholder="e.g. Cold Storage" maxlength="30"/>
+        </div>
+        <div style="margin-bottom:6px">
+          <div class="input-label" style="margin-bottom:8px">RECOVERY PHRASE (12 WORDS)</div>
+          <div class="mnemonic-input-grid" id="mnemonic-inputs"></div>
+        </div>
+        <div class="input-group">
+          <div class="input-label">ENCRYPTION PASSWORD</div>
+          <input class="input" id="import-password" type="password" placeholder="Password to encrypt locally"/>
+        </div>
+        <div class="input-group">
+          <div class="input-label">CONFIRM PASSWORD</div>
+          <input class="input" id="import-password2" type="password" placeholder="Repeat password"/>
+        </div>
+        <button class="btn btn-primary" style="width:100%" onclick="importWallet()">
+          <span id="import-btn-text">Import Wallet</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+     VIEW: LOCKED
+════════════════════════════ -->
+<div id="view-locked" class="hidden">
+  <div class="lock-box">
+    <div class="lock-icon">🔒</div>
+    <h2>VaultX is Locked</h2>
+    <p>Enter your password to decrypt your wallet.</p>
+    <div class="lock-addr" id="lock-addr-display">0x...</div>
+    <div class="input-group" style="text-align:left">
+      <div class="input-label">ENCRYPTION PASSWORD</div>
+      <input class="input" id="unlock-password" type="password" placeholder="Enter your password"
+        onkeydown="if(event.key==='Enter')unlockWallet()"/>
+    </div>
+    <button class="btn btn-primary btn-lg" style="width:100%;margin-top:4px" onclick="unlockWallet()">
+      <span id="unlock-btn-text">Unlock Wallet</span>
+    </button>
+    <button class="btn btn-danger" style="width:100%;margin-top:8px" onclick="confirmWipe()">
+      Reset & Create New Wallet
+    </button>
+  </div>
+</div>
+
+<!-- ════════════════════════════
+     VIEW: DASHBOARD
+════════════════════════════ -->
+<div id="view-dashboard" class="hidden">
+
+  <!-- SIDEBAR -->
+  <nav class="sidebar">
+    <div class="sb-logo">
+      <div class="sb-logomark">◈</div>
+      <div>
+        <div class="sb-logoname">VaultX</div>
+        <span class="sb-tag">ENTERPRISE // v1.0</span>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">NAVIGATE</div>
+      <div class="nav-item active" onclick="showPanel('dashboard',this)"><span class="nav-icon">⬡</span> Dashboard</div>
+      <div class="nav-item" onclick="showPanel('send',this)"><span class="nav-icon">↗</span> Send</div>
+      <div class="nav-item" onclick="showPanel('receive',this)"><span class="nav-icon">↙</span> Receive</div>
+      <div class="nav-item" onclick="showPanel('history',this)"><span class="nav-icon">☷</span> History</div>
+    </div>
+    <div class="sb-section">
+      <div class="sb-label">SYSTEM</div>
+      <div class="nav-item" onclick="showPanel('settings',this)"><span class="nav-icon">⚙</span> Settings</div>
+    </div>
+
+    <div class="sb-wallet-section">
+      <div class="sb-label" style="padding:0 4px;margin-bottom:6px">VAULT</div>
+      <div class="sb-wallet-item active" id="sb-wallet-entry">
+        <div class="sb-avatar" id="sb-avatar">W</div>
+        <div style="min-width:0">
+          <div class="sb-wname" id="sb-wallet-name">Wallet</div>
+          <div class="sb-waddr" id="sb-wallet-addr">0x...</div>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px">
+        <div class="security-chip" style="font-size:8px"><div class="sdot"></div> ENCRYPTED</div>
+        <div id="session-timer" style="font-family:var(--mono);font-size:9px;color:var(--text3)">15:00</div>
+      </div>
+      <button class="sb-lock-btn" onclick="lockWallet()">🔒 Lock Wallet</button>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main">
+    <header class="topbar">
+      <div>
+        <div class="topbar-title" id="topbar-title">Dashboard</div>
+        <div class="topbar-breadcrumb">VAULTX / <span id="topbar-sub">OVERVIEW</span></div>
+      </div>
+      <div class="topbar-right">
+        <div class="security-chip"><div class="sdot"></div> AES-256-GCM ACTIVE</div>
+        <button class="btn btn-sm" onclick="refreshBalances()">⟳ Refresh</button>
+        <button class="btn btn-primary btn-sm" onclick="showPanel('send',document.querySelector('.nav-item:nth-child(2))'))">↗ Send</button>
+      </div>
+    </header>
+
+    <!-- ── DASHBOARD PANEL ── -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="hero">
+        <div class="hero-label">TOTAL PORTFOLIO VALUE</div>
+        <div class="balance-row">
+          <span class="balance-sym">$</span>
+          <span class="balance-int" id="hero-balance-int">0</span>
+          <span class="balance-dec" id="hero-balance-dec">.00</span>
+        </div>
+        <div class="balance-change" id="hero-balance-change" style="color:var(--text3)">Loading balances...</div>
+        <div class="chain-pills" id="chain-pills"></div>
+        <div class="hero-actions">
+          <div class="act-btn" onclick="showPanel('send',null)"><span class="act-icon">↗</span>Send</div>
+          <div class="act-btn" onclick="showPanel('receive',null)"><span class="act-icon">↙</span>Receive</div>
+          <div class="act-btn" onclick="refreshBalances()"><span class="act-icon">⟳</span>Refresh</div>
+          <div class="act-btn" onclick="copyAddress()"><span class="act-icon">⊡</span>Copy Addr</div>
+        </div>
+      </div>
+
+      <div class="metrics-row">
+        <div class="card metric">
+          <div class="metric-label">ETH BALANCE</div>
+          <div class="metric-val" id="metric-eth">—</div>
+          <div class="metric-sub" id="metric-eth-usd">Fetching...</div>
+        </div>
+        <div class="card metric">
+          <div class="metric-label">NETWORK</div>
+          <div class="metric-val" id="metric-network" style="font-size:16px">—</div>
+          <div class="metric-sub" id="metric-block">Block #—</div>
+        </div>
+        <div class="card metric">
+          <div class="metric-label">GAS PRICE</div>
+          <div class="metric-val" id="metric-gas" style="color:var(--amber)">—</div>
+          <div class="metric-sub">Gwei (fast)</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-head">
+            <div class="card-title">ASSETS</div>
+            <div class="badge badge-purple" id="asset-count">0 tokens</div>
+          </div>
+          <div class="asset-list" id="asset-list">
+            <div style="padding:24px;text-align:center;color:var(--text3);font-size:12px">
+              <div class="spinner" style="margin:0 auto 8px"></div>
+              Fetching balances...
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:0;overflow:hidden;">
+          <div class="card-head">
+            <div class="card-title">RECENT TRANSACTIONS</div>
+            <button class="btn btn-sm" onclick="showPanel('history',null)">View all</button>
+          </div>
+          <div class="tx-list" id="tx-list-mini">
+            <div style="padding:24px;text-align:center;color:var(--text3);font-size:12px">
+              <div class="spinner" style="margin:0 auto 8px"></div>
+              Loading...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SEND PANEL ── -->
+    <div class="panel" id="panel-send">
+      <div class="send-wrap">
+        <h2 style="margin-bottom:4px">Send Transaction</h2>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:18px">Sign and broadcast a real transaction to the network.</p>
+
+        <div class="card send-form">
+          <div class="input-label" style="margin-bottom:8px">SELECT NETWORK</div>
+          <div class="chain-selector" id="send-chain-selector"></div>
+
+          <div class="input-group">
+            <div class="input-label">RECIPIENT ADDRESS</div>
+            <input class="input" id="send-to" placeholder="0x..." onpaste="setTimeout(validateSendForm,100)" oninput="validateSendForm()"/>
+          </div>
+
+          <div class="input-group">
+            <div style="display:flex;align-items:center;justify-content:space-between">
+              <div class="input-label">AMOUNT (ETH)</div>
+              <button class="max-btn" onclick="setMaxAmount()">MAX</button>
+            </div>
+            <input class="input" id="send-amount" type="number" placeholder="0.00" step="0.001" min="0" oninput="validateSendForm()"/>
+            <div class="input-hint" id="send-available">Available: loading...</div>
+          </div>
+
+          <div class="gas-row" id="gas-row">
+            <div>
+              <div class="gas-label">ESTIMATED GAS</div>
+              <div class="gas-val" id="gas-estimate">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="gas-label">GAS PRICE</div>
+              <div class="gas-val" id="gas-price-display">—</div>
+            </div>
+            <div style="text-align:right">
+              <div class="gas-label">MAX FEE</div>
+              <div class="gas-val" id="gas-total">—</div>
+            </div>
+          </div>
+
+          <div class="tx-confirm hidden" id="tx-confirm-box">
+            <div class="confirm-row"><span class="confirm-key">From</span><span id="confirm-from" style="font-family:var(--mono);font-size:10px"></span></div>
+            <div class="confirm-row"><span class="confirm-key">To</span><span id="confirm-to" style="font-family:var(--mono);font-size:10px"></span></div>
+            <div class="confirm-row"><span class="confirm-key">Network</span><span id="confirm-network"></span></div>
+            <div class="confirm-row"><span class="confirm-key">Amount</span><span id="confirm-amount"></span></div>
+            <div class="confirm-row"><span class="confirm-key">Gas Fee</span><span id="confirm-gas"></span></div>
+            <div class="confirm-row"><span class="confirm-key">Total</span><span id="confirm-total" style="color:var(--purple2)"></span></div>
+          </div>
+
+          <div class="input-group" id="send-password-group">
+            <div class="input-label">VAULT PASSWORD (to sign)</div>
+            <input class="input" id="send-password" type="password" placeholder="Enter password to sign transaction"
+              onkeydown="if(event.key==='Enter')sendTransaction()"/>
+          </div>
+
+          <button class="btn btn-primary" style="width:100%" id="send-btn" onclick="sendTransaction()" disabled>
+            <span id="send-btn-text">↗ Send Transaction</span>
+          </button>
+          <div id="send-result" style="margin-top:12px;display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RECEIVE PANEL ── -->
+    <div class="panel" id="panel-receive">
+      <div class="receive-wrap">
+        <h2 style="margin-bottom:4px">Receive Assets</h2>
+        <p style="font-size:12px;color:var(--text3);margin-bottom:18px">Your wallet address works across all EVM-compatible networks.</p>
+        <div class="card" style="padding:22px;text-align:center">
+          <div class="qr-box" id="qr-box"></div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--text3);letter-spacing:.14em;margin-bottom:6px">YOUR WALLET ADDRESS</div>
+          <div class="address-display" id="receive-address">Loading...</div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
+            <button class="btn" onclick="copyAddress()">⊡ Copy Address</button>
+            <button class="btn" onclick="openExplorer()">↗ View on Explorer</button>
+          </div>
+          <div class="warning-box" style="margin-top:16px;text-align:left">
+            ⚠️ Only send EVM-compatible assets (ETH, ERC-20 tokens, MATIC, BNB, etc.) to this address. Sending non-EVM assets may result in permanent loss.
+          </div>
+        </div>
+
+        <div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="receive-chains"></div>
+      </div>
+    </div>
+
+    <!-- ── HISTORY PANEL ── -->
+    <div class="panel" id="panel-history">
+      <h2 style="margin-bottom:4px">Transaction History</h2>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">Live data from the blockchain.</p>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div class="card-head">
+          <div class="card-title">ALL TRANSACTIONS</div>
+          <div style="display:flex;gap:6px">
+            <select class="btn btn-sm" id="history-chain-filter" onchange="loadHistory()" style="cursor:pointer;padding:0 10px">
+              <option value="ethereum">Ethereum</option>
+              <option value="polygon">Polygon</option>
+              <option value="sepolia">Sepolia (Testnet)</option>
+            </select>
+            <button class="btn btn-sm" onclick="loadHistory()">⟳</button>
+          </div>
+        </div>
+        <div id="history-content" style="padding:16px">
+          <div style="text-align:center;color:var(--text3);font-size:12px;padding:20px">
+            <div class="spinner" style="margin:0 auto 8px"></div>Loading...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SETTINGS PANEL ── -->
+    <div class="panel" id="panel-settings">
+      <h2 style="margin-bottom:4px">Settings</h2>
+      <p style="font-size:12px;color:var(--text3);margin-bottom:18px">Manage your vault and preferences.</p>
+
+      <div style="max-width:520px;display:flex;flex-direction:column;gap:14px">
+
+        <div class="card" style="padding:18px 20px">
+          <div class="settings-section">
+            <div class="settings-label">WALLET INFO</div>
+            <div class="settings-row">
+              <div><div class="settings-key">Wallet Address</div><div class="settings-desc" id="settings-address">—</div></div>
+              <button class="btn btn-sm" onclick="copyAddress()">Copy</button>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-key">Nickname</div><div class="settings-desc" id="settings-nickname">—</div></div>
+              <button class="btn btn-sm" onclick="changeNickname()">Edit</button>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-key">Vault Encryption</div><div class="settings-desc">AES-256-GCM · PBKDF2 600K iterations</div></div>
+              <div class="badge badge-green">ACTIVE</div>
+            </div>
+            <div class="settings-row">
+              <div><div class="settings-key">Session Timeout</div><div class="settings-desc">Auto-lock after 15 minutes inactivity</div></div>
+              <div class="badge badge-purple">15 MIN</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="padding:18px 20px">
+          <div class="settings-label">DANGER ZONE</div>
+          <div class="settings-row">
+            <div><div class="settings-key" style="color:var(--red)">Export Private Key</div><div class="settings-desc">Decrypt and view your private key</div></div>
+            <button class="btn btn-sm btn-danger" onclick="exportPrivateKey()">Export</button>
+          </div>
+          <div class="settings-row">
+            <div><div class="settings-key" style="color:var(--red)">Wipe Vault</div><div class="settings-desc">Delete all local wallet data permanently</div></div>
+            <button class="btn btn-sm btn-danger" onclick="confirmWipe()">Wipe</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- STATUS FOOTER -->
+    <footer class="status-footer" style="margin-top:auto">
+      <div class="status-item"><div class="sdot"></div> NON-CUSTODIAL</div>
+      <div class="status-item">⛨ KEYS NEVER LEAVE DEVICE</div>
+      <div class="status-item">◈ ETHERS.JS v6</div>
+      <div class="status-item" id="footer-chain">● ETHEREUM MAINNET</div>
+    </footer>
+  </div>
+</div>
+
+<!-- MODALS -->
+<div id="modal-export" class="modal-overlay hidden">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-export')">✕</button>
+    <div class="modal-title">⚠️ Export Private Key</div>
+    <div class="modal-sub">This is extremely sensitive. Never share this with anyone.</div>
+    <div class="input-group">
+      <div class="input-label">ENTER PASSWORD TO DECRYPT</div>
+      <input class="input" id="export-password" type="password" placeholder="Vault password"/>
+    </div>
+    <button class="btn btn-danger" style="width:100%" onclick="doExportPrivateKey()">Decrypt & Show Key</button>
+    <div id="export-result" class="hidden" style="margin-top:12px;background:var(--bg3);border:1px solid rgba(255,77,109,.3);border-radius:9px;padding:12px;font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--red)"></div>
+  </div>
+</div>
+
+<div id="modal-wipe" class="modal-overlay hidden">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('modal-wipe')">✕</button>
+    <div class="modal-title">⚠️ Wipe Vault</div>
+    <div class="modal-sub">This will permanently delete all wallet data from this device. Make sure you have your recovery phrase.</div>
+    <div class="warning-box">This action is IRREVERSIBLE. You will lose access to your funds unless you have your 12-word recovery phrase.</div>
+    <div style="display:flex;gap:8px;margin-top:16px">
+      <button class="btn" style="flex:1" onclick="closeModal('modal-wipe')">Cancel</button>
+      <button class="btn btn-danger" style="flex:1" onclick="wipeVault()">Yes, Wipe Everything</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast"></div>
+
+<script>
+'use strict';
+
+// ══════════════════════════════════════════════════════
+//  CONSTANTS
+// ══════════════════════════════════════════════════════
+
+const VAULT_KEY    = 'vaultx_vault_v1';
+const SETTINGS_KEY = 'vaultx_settings';
+const SESSION_TTL  = 15 * 60; // seconds
+
+const CHAINS = {
+  ethereum: {
+    id:1, name:'Ethereum', symbol:'ETH', decimals:18,
+    rpc:'https://eth.llamarpc.com',
+    explorer:'https://etherscan.io',
+    color:'#627eea', icon:'⬡', coingecko:'ethereum'
+  },
+  polygon: {
+    id:137, name:'Polygon', symbol:'MATIC', decimals:18,
+    rpc:'https://polygon-rpc.com',
+    explorer:'https://polygonscan.com',
+    color:'#8247e5', icon:'⬟', coingecko:'matic-network'
+  },
+  bsc: {
+    id:56, name:'BNB Chain', symbol:'BNB', decimals:18,
+    rpc:'https://bsc-dataseed1.binance.org',
+    explorer:'https://bscscan.com',
+    color:'#f0b90b', icon:'◆', coingecko:'binancecoin'
+  },
+  arbitrum: {
+    id:42161, name:'Arbitrum', symbol:'ETH', decimals:18,
+    rpc:'https://arb1.arbitrum.io/rpc',
+    explorer:'https://arbiscan.io',
+    color:'#12aaff', icon:'⬠', coingecko:'ethereum'
+  },
+  optimism: {
+    id:10, name:'Optimism', symbol:'ETH', decimals:18,
+    rpc:'https://mainnet.optimism.io',
+    explorer:'https://optimistic.etherscan.io',
+    color:'#ff0420', icon:'◈', coingecko:'ethereum'
+  },
+  sepolia: {
+    id:11155111, name:'Sepolia', symbol:'ETH', decimals:18,
+    rpc:'https://rpc.sepolia.org',
+    explorer:'https://sepolia.etherscan.io',
+    color:'#cfb100', icon:'◉', coingecko:null
+  }
+};
+
+// ══════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════
+const STATE = {
+  vault:          null,   // encrypted vault from localStorage
+  session:        null,   // { wallet, mnemonic } — in memory only
+  balances:       {},     // { chain: { native, usdValue } }
+  prices:         {},     // { coingecko_id: usd_price }
+  activeChain:    'ethereum',
+  sessionSeconds: SESSION_TTL,
+  sessionInterval:null,
+  pendingMnemonic:null,
+  pendingPassword:null,
+};
+
+// ══════════════════════════════════════════════════════
+//  KMS — KEY MANAGEMENT SYSTEM
+//  AES-256-GCM + PBKDF2-SHA512 (600,000 iterations)
+// ══════════════════════════════════════════════════════
+
+const hex = buf => [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+const unhex = h => new Uint8Array(h.match(/.{2}/g).map(b=>parseInt(b,16)));
+
+async function deriveKey(password, salt) {
+  const enc = new TextEncoder();
+  const keyMat = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey(
+    { name:'PBKDF2', salt, iterations:600_000, hash:'SHA-512' },
+    keyMat, { name:'AES-GCM', length:256 }, false, ['encrypt','decrypt']
+  );
+}
+
+async function encryptMnemonic(mnemonic, password) {
+  const salt = crypto.getRandomValues(new Uint8Array(32));
+  const iv   = crypto.getRandomValues(new Uint8Array(12));
+  const key  = await deriveKey(password, salt);
+  const enc  = new TextEncoder();
+  const ct   = await crypto.subtle.encrypt({ name:'AES-GCM', iv }, key, enc.encode(mnemonic));
+  return { version:1, salt:hex(salt), iv:hex(iv), ciphertext:hex(ct) };
+}
+
+async function decryptMnemonic(vault, password) {
+  const key = await deriveKey(password, unhex(vault.salt));
+  const pt  = await crypto.subtle.decrypt(
+    { name:'AES-GCM', iv:unhex(vault.iv) }, key, unhex(vault.ciphertext)
+  );
+  return new TextDecoder().decode(pt);
+}
+
+// ══════════════════════════════════════════════════════
+//  TOAST
+// ══════════════════════════════════════════════════════
+function toast(msg, type='info', dur=4000) {
+  const c = document.getElementById('toast');
+  const d = document.createElement('div');
+  d.className = `toast-item ${type}`;
+  d.textContent = msg;
+  c.appendChild(d);
+  setTimeout(() => d.remove(), dur);
+}
+
+// ══════════════════════════════════════════════════════
+//  MODAL
+// ══════════════════════════════════════════════════════
+function openModal(id)  { document.getElementById(id).classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+// ══════════════════════════════════════════════════════
+//  VIEW MANAGER
+// ══════════════════════════════════════════════════════
+function showView(v) {
+  ['loading','onboarding','locked','dashboard'].forEach(id => {
+    document.getElementById(`view-${id}`).classList.add('hidden');
+  });
+  document.getElementById(`view-${v}`).classList.remove('hidden');
+}
+
+function showPanel(name, navEl) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById(`panel-${name}`).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+  if (navEl) navEl.classList.add('active');
+  else {
+    document.querySelectorAll('.nav-item').forEach(i => {
+      if (i.textContent.trim().toLowerCase().startsWith(name)) i.classList.add('active');
+    });
+  }
+  const titles = { dashboard:'Dashboard', send:'Send', receive:'Receive', history:'History', settings:'Settings' };
+  document.getElementById('topbar-title').textContent = titles[name] || name;
+  document.getElementById('topbar-sub').textContent = name.toUpperCase();
+  if (name === 'receive') renderReceivePanel();
+  if (name === 'history') loadHistory();
+  if (name === 'settings') renderSettings();
+  if (name === 'send') renderSendPanel();
+}
+
+// ══════════════════════════════════════════════════════
+//  ONBOARDING TABS
+// ══════════════════════════════════════════════════════
+function switchOnboardTab(tab) {
+  document.querySelectorAll('.onboard-tab').forEach((t,i) => {
+    t.classList.toggle('active', (i===0 && tab==='create') || (i===1 && tab==='import'));
+  });
+  document.getElementById('tab-create').classList.toggle('hidden', tab !== 'create');
+  document.getElementById('tab-import').classList.toggle('hidden', tab !== 'import');
+}
+
+// Build import mnemonic input grid
+function buildMnemonicInputs() {
+  const grid = document.getElementById('mnemonic-inputs');
+  grid.innerHTML = '';
+  for (let i = 0; i < 12; i++) {
+    const inp = document.createElement('input');
+    inp.placeholder = `word ${i+1}`;
+    inp.autocomplete = 'off';
+    inp.autocorrect = 'off';
+    inp.autocapitalize = 'none';
+    inp.spellcheck = false;
+    grid.appendChild(inp);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  WALLET CREATION
+// ══════════════════════════════════════════════════════
+async function generateNewWallet() {
+  const pw1  = document.getElementById('create-password').value;
+  const pw2  = document.getElementById('create-password2').value;
+  const nick = document.getElementById('create-nickname').value.trim() || 'My Wallet';
+  if (pw1.length < 8) { toast('Password must be at least 8 characters.','error'); return; }
+  if (pw1 !== pw2)    { toast('Passwords do not match.','error'); return; }
+
+  const btn = document.getElementById('create-btn-text');
+  btn.innerHTML = '<span class="spinner"></span> Generating...';
+
+  try {
+    const wallet   = ethers.Wallet.createRandom();
+    const mnemonic = wallet.mnemonic.phrase;
+    STATE.pendingMnemonic = mnemonic;
+    STATE.pendingPassword = pw1;
+    STATE.pendingNickname = nick;
+    STATE.pendingAddress  = wallet.address;
+
+    // Display mnemonic
+    const grid = document.getElementById('mnemonic-display');
+    grid.innerHTML = '';
+    mnemonic.split(' ').forEach((word, i) => {
+      grid.innerHTML += `<div class="mnemonic-word"><span class="word-num">${i+1}</span><span class="word-val">${word}</span></div>`;
+    });
+
+    document.getElementById('create-step-1').classList.add('hidden');
+    document.getElementById('create-step-2').classList.remove('hidden');
+  } catch(e) {
+    toast('Error generating wallet: ' + e.message, 'error');
+  } finally {
+    btn.textContent = 'Generate Wallet';
+  }
+}
+
+async function confirmMnemonicSaved() {
+  try {
+    const encrypted = await encryptMnemonic(STATE.pendingMnemonic, STATE.pendingPassword);
+    const vault = {
+      ...encrypted,
+      address:  STATE.pendingAddress,
+      nickname: STATE.pendingNickname,
+      created:  Date.now()
+    };
+    localStorage.setItem(VAULT_KEY, JSON.stringify(vault));
+    STATE.vault = vault;
+
+    // Auto-unlock
+    const wallet = ethers.Wallet.fromPhrase(STATE.pendingMnemonic);
+    STATE.session = { wallet, mnemonic: STATE.pendingMnemonic };
+    STATE.pendingMnemonic = null;
+    STATE.pendingPassword = null;
+
+    toast('Wallet created successfully!', 'success');
+    bootDashboard();
+  } catch(e) {
+    toast('Error saving wallet: ' + e.message, 'error');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  WALLET IMPORT
+// ══════════════════════════════════════════════════════
+async function importWallet() {
+  const words = [...document.querySelectorAll('#mnemonic-inputs input')].map(i => i.value.trim().toLowerCase());
+  const mnemonic = words.join(' ');
+  const pw1  = document.getElementById('import-password').value;
+  const pw2  = document.getElementById('import-password2').value;
+  const nick = document.getElementById('import-nickname').value.trim() || 'Imported Wallet';
+
+  if (words.some(w => !w)) { toast('Please fill in all 12 words.','error'); return; }
+  if (pw1.length < 8)      { toast('Password must be at least 8 characters.','error'); return; }
+  if (pw1 !== pw2)         { toast('Passwords do not match.','error'); return; }
+
+  const btn = document.getElementById('import-btn-text');
+  btn.innerHTML = '<span class="spinner"></span> Importing...';
+
+  try {
+    const wallet = ethers.Wallet.fromPhrase(mnemonic);
+    const encrypted = await encryptMnemonic(mnemonic, pw1);
+    const vault = {
+      ...encrypted,
+      address:  wallet.address,
+      nickname: nick,
+      created:  Date.now()
+    };
+    localStorage.setItem(VAULT_KEY, JSON.stringify(vault));
+    STATE.vault = vault;
+    STATE.session = { wallet };
+    toast('Wallet imported successfully!', 'success');
+    bootDashboard();
+  } catch(e) {
+    toast('Invalid mnemonic phrase. Please check all 12 words.', 'error');
+  } finally {
+    btn.textContent = 'Import Wallet';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  LOCK / UNLOCK
+// ══════════════════════════════════════════════════════
+async function unlockWallet() {
+  const pw  = document.getElementById('unlock-password').value;
+  const btn = document.getElementById('unlock-btn-text');
+  if (!pw) { toast('Please enter your password.','error'); return; }
+
+  btn.innerHTML = '<span class="spinner"></span> Decrypting...';
+
+  try {
+    const mnemonic = await decryptMnemonic(STATE.vault, pw);
+    const wallet   = ethers.Wallet.fromPhrase(mnemonic);
+    STATE.session  = { wallet };
+    document.getElementById('unlock-password').value = '';
+    toast('Wallet unlocked.', 'success');
+    bootDashboard();
+  } catch(e) {
+    toast('Incorrect password.', 'error');
+  } finally {
+    btn.textContent = 'Unlock Wallet';
+  }
+}
+
+function lockWallet() {
+  STATE.session = null;
+  clearInterval(STATE.sessionInterval);
+  STATE.sessionSeconds = SESSION_TTL;
+  const stored = JSON.parse(localStorage.getItem(VAULT_KEY) || '{}');
+  document.getElementById('lock-addr-display').textContent = stored.address || '0x...';
+  document.getElementById('unlock-password').value = '';
+  showView('locked');
+  toast('Wallet locked.', 'info');
+}
+
+// ══════════════════════════════════════════════════════
+//  SESSION TIMER
+// ══════════════════════════════════════════════════════
+function startSessionTimer() {
+  clearInterval(STATE.sessionInterval);
+  STATE.sessionSeconds = SESSION_TTL;
+  STATE.sessionInterval = setInterval(() => {
+    STATE.sessionSeconds--;
+    const m = Math.floor(STATE.sessionSeconds/60).toString().padStart(2,'0');
+    const s = (STATE.sessionSeconds%60).toString().padStart(2,'0');
+    const el = document.getElementById('session-timer');
+    if (el) el.textContent = `${m}:${s}`;
+    if (STATE.sessionSeconds <= 0) {
+      lockWallet();
+      toast('Session expired. Wallet locked.', 'info');
+    }
+  }, 1000);
+  // Reset on activity
+  ['click','keydown','mousemove'].forEach(ev =>
+    document.addEventListener(ev, () => { STATE.sessionSeconds = SESSION_TTL; }, { passive:true }));
+}
+
+// ══════════════════════════════════════════════════════
+//  BOOT DASHBOARD
+// ══════════════════════════════════════════════════════
+function bootDashboard() {
+  const vault = STATE.vault;
+  const addr  = STATE.session.wallet.address;
+  const short = addr.slice(0,6)+'...'+addr.slice(-4);
+  const nick  = vault.nickname || 'My Wallet';
+
+  document.getElementById('sb-wallet-name').textContent = nick;
+  document.getElementById('sb-wallet-addr').textContent = short;
+  document.getElementById('sb-avatar').textContent      = nick.charAt(0).toUpperCase();
+  document.getElementById('receive-address').textContent = addr;
+
+  buildChainPills();
+  renderSendPanel();
+  showView('dashboard');
+  showPanel('dashboard', null);
+  startSessionTimer();
+  refreshBalances();
+  fetchGasPrice();
+}
+
+// ══════════════════════════════════════════════════════
+//  CHAIN PILLS
+// ══════════════════════════════════════════════════════
+function buildChainPills() {
+  const c = document.getElementById('chain-pills');
+  c.innerHTML = '';
+  Object.entries(CHAINS).forEach(([key, chain]) => {
+    const p = document.createElement('div');
+    p.className = 'chain-pill' + (key === STATE.activeChain ? ' active' : '');
+    p.textContent = `${chain.icon} ${chain.name}`;
+    p.onclick = () => {
+      STATE.activeChain = key;
+      document.querySelectorAll('.chain-pill').forEach(x => x.classList.remove('active'));
+      p.classList.add('active');
+      document.getElementById('footer-chain').textContent = `● ${chain.name.toUpperCase()}`;
+      updateHeroBalance();
+    };
+    c.appendChild(p);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  FETCH PRICES (CoinGecko free API)
+// ══════════════════════════════════════════════════════
+async function fetchPrices() {
+  try {
+    const ids = [...new Set(Object.values(CHAINS).map(c=>c.coingecko).filter(Boolean))].join(',');
+    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd`;
+    const res = await fetch(url);
+    const data = await res.json();
+    STATE.prices = data;
+    return data;
+  } catch(e) {
+    // fallback prices
+    STATE.prices = { ethereum:{ usd:3400 }, 'matic-network':{ usd:0.72 }, binancecoin:{ usd:590 } };
+    return STATE.prices;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  REFRESH BALANCES (real RPC calls)
+// ══════════════════════════════════════════════════════
+async function refreshBalances() {
+  if (!STATE.session) return;
+  const address = STATE.session.wallet.address;
+
+  document.getElementById('asset-list').innerHTML = `
+    <div style="padding:24px;text-align:center;color:var(--text3);font-size:12px">
+      <div class="spinner" style="margin:0 auto 8px"></div>Fetching on-chain balances...
+    </div>`;
+
+  await fetchPrices();
+
+  const results = [];
+  let totalUsd = 0;
+
+  await Promise.all(Object.entries(CHAINS).map(async ([key, chain]) => {
+    try {
+      const provider = new ethers.JsonRpcProvider(chain.rpc);
+      const balWei   = await provider.getBalance(address);
+      const balEth   = parseFloat(ethers.formatEther(balWei));
+      const price    = chain.coingecko ? (STATE.prices[chain.coingecko]?.usd || 0) : 0;
+      const usd      = balEth * price;
+      STATE.balances[key] = { native: balEth, usd, symbol: chain.symbol };
+      totalUsd += usd;
+      results.push({ key, chain, balEth, usd, price });
+
+      // Update block & network for active chain
+      if (key === 'ethereum') {
+        const block = await provider.getBlockNumber();
+        document.getElementById('metric-network').textContent = chain.name;
+        document.getElementById('metric-block').textContent = `Block #${block.toLocaleString()}`;
+      }
+    } catch(e) {
+      STATE.balances[key] = { native: 0, usd: 0, symbol: chain.symbol };
+      results.push({ key, chain, balEth:0, usd:0, price:0 });
+    }
+  }));
+
+  // Update ETH metric
+  const ethBal = STATE.balances['ethereum'];
+  if (ethBal) {
+    document.getElementById('metric-eth').textContent = ethBal.native.toFixed(4) + ' ETH';
+    document.getElementById('metric-eth-usd').textContent = '$' + ethBal.usd.toFixed(2);
+  }
+
+  updateHeroBalance(totalUsd);
+  renderAssetList(results);
+  renderTxListMini();
+}
+
+function updateHeroBalance(total) {
+  const usd = total !== undefined ? total :
+    Object.values(STATE.balances).reduce((s,b) => s + (b.usd||0), 0);
+  animateBalance(usd);
+}
+
+function animateBalance(target) {
+  const intEl = document.getElementById('hero-balance-int');
+  const decEl = document.getElementById('hero-balance-dec');
+  const start = performance.now();
+  const dur   = 1000;
+  const from  = 0;
+  function step(now) {
+    const p = Math.min((now-start)/dur, 1);
+    const ease = 1 - Math.pow(1-p, 3);
+    const val = from + ease * target;
+    const [i,d] = val.toFixed(2).split('.');
+    intEl.textContent = parseInt(i).toLocaleString('en-US');
+    decEl.textContent = '.' + d;
+    if (p < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+  const change = document.getElementById('hero-balance-change');
+  if (target > 0) {
+    change.style.color = 'var(--green)';
+    change.textContent = `Portfolio across ${Object.keys(STATE.balances).length} chains`;
+  } else {
+    change.style.color = 'var(--text3)';
+    change.textContent = 'No balance found — ensure correct network';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER ASSET LIST
+// ══════════════════════════════════════════════════════
+function renderAssetList(results) {
+  const list = document.getElementById('asset-list');
+  list.innerHTML = '';
+  const sorted = results.sort((a,b) => b.usd - a.usd);
+  document.getElementById('asset-count').textContent = `${sorted.length} chains`;
+  sorted.forEach(({ key, chain, balEth, usd }) => {
+    const row = document.createElement('div');
+    row.className = 'asset-row';
+    const hasBalance = balEth > 0;
+    row.innerHTML = `
+      <div class="asset-icon" style="background:${chain.color}18;border:1px solid ${chain.color}33;color:${chain.color}">${chain.icon}</div>
+      <div class="asset-name-col">
+        <div class="asset-sym">${chain.symbol}</div>
+        <div class="asset-full">${chain.name}</div>
+      </div>
+      <div class="asset-balance">
+        <div class="asset-usd" style="color:${hasBalance?'var(--text)':'var(--text3)'}">$${usd.toFixed(2)}</div>
+        <div class="asset-native">${balEth.toFixed(6)} ${chain.symbol}</div>
+      </div>`;
+    list.appendChild(row);
+  });
+}
+
+// ══════════════════════════════════════════════════════
+//  FETCH GAS PRICE
+// ══════════════════════════════════════════════════════
+async function fetchGasPrice() {
+  try {
+    const provider  = new ethers.JsonRpcProvider(CHAINS.ethereum.rpc);
+    const feeData   = await provider.getFeeData();
+    const gasPriceGwei = parseFloat(ethers.formatUnits(feeData.gasPrice, 'gwei')).toFixed(1);
+    document.getElementById('metric-gas').textContent = gasPriceGwei + ' Gwei';
+    return feeData;
+  } catch(e) {
+    document.getElementById('metric-gas').textContent = '—';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  RENDER TX LIST (mini — simulated, real needs API key)
+// ══════════════════════════════════════════════════════
+function renderTxListMini() {
+  const list = document.getElementById('tx-list-mini');
+  const addr = STATE.session?.wallet?.address || '';
+  list.innerHTML = `
+    <div style="padding:16px 14px;font-size:11px;color:var(--text3);display:flex;align-items:center;gap:8px">
+      ℹ️ Transaction history requires an Etherscan API key.
+      <a href="https://etherscan.io/address/${addr}" target="_blank" style="color:var(--purple2);text-decoration:none">View on Etherscan ↗</a>
+    </div>`;
+}
+
+// ══════════════════════════════════════════════════════
+//  RECEIVE PANEL
+// ══════════════════════════════════════════════════════
+function renderReceivePanel() {
+  if (!STATE.session) return;
+  const addr = STATE.session.wallet.address;
+  document.getElementById('receive-address').textContent = addr;
+  generateQR(addr);
+
+  const c = document.getElementById('receive-chains');
+  c.innerHTML = '';
+  Object.entries(CHAINS).slice(0,6).forEach(([key, chain]) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.cssText = 'padding:14px;text-align:center;cursor:pointer;transition:all .15s;';
+    card.innerHTML = `
+      <div style="font-size:22px;margin-bottom:4px">${chain.icon}</div>
+      <div style="font-size:11px;font-weight:700">${chain.name}</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--text3);margin-top:2px">${chain.symbol}</div>`;
+    card.onclick = () => openExplorer(key);
+    c.appendChild(card);
+  });
+}
+
+function generateQR(text) {
+  // Simple visual QR placeholder (real implementation needs qrcode.js)
+  const box = document.getElementById('qr-box');
+  const size = 8;
+  let html = '<div class="qr-inner">';
+  const seed = text.split('').reduce((a,c) => a + c.charCodeAt(0), 0);
+  for (let i = 0; i < size*size; i++) {
+    const on = ((seed * (i+1) * 2654435761) & 0xFFFFFF) % 3 !== 0;
+    // Force corners dark for QR aesthetic
+    const corner = (i<size*2 || i>=size*(size-2) || i%size<2 || i%size>=size-2);
+    html += `<div class="qr-cell" style="background:${on||corner?'var(--purple2)':'transparent'};aspect-ratio:1"></div>`;
+  }
+  html += '</div>';
+  box.innerHTML = html;
+}
+
+// ══════════════════════════════════════════════════════
+//  SEND PANEL
+// ══════════════════════════════════════════════════════
+function renderSendPanel() {
+  const sel = document.getElementById('send-chain-selector');
+  if (!sel) return;
+  sel.innerHTML = '';
+  const sendChains = ['ethereum','polygon','bsc','arbitrum','optimism','sepolia'];
+  sendChains.forEach(key => {
+    const chain = CHAINS[key];
+    const bal   = STATE.balances[key];
+    const div   = document.createElement('div');
+    div.className = 'chain-opt' + (key === STATE.activeChain ? ' active' : '');
+    div.dataset.chain = key;
+    div.innerHTML = `
+      <div class="chain-opt-icon">${chain.icon}</div>
+      <div class="chain-opt-name">${chain.name}</div>
+      <div class="chain-opt-bal">${bal ? bal.native.toFixed(4) : '—'} ${chain.symbol}</div>`;
+    div.onclick = () => {
+      document.querySelectorAll('.chain-opt').forEach(x => x.classList.remove('active'));
+      div.classList.add('active');
+      STATE.activeChain = key;
+      updateSendAvailable();
+      validateSendForm();
+    };
+    sel.appendChild(div);
+  });
+  updateSendAvailable();
+}
+
+function updateSendAvailable() {
+  const bal = STATE.balances[STATE.activeChain];
+  const sym = CHAINS[STATE.activeChain]?.symbol || 'ETH';
+  document.getElementById('send-available').textContent =
+    `Available: ${bal ? bal.native.toFixed(6) : '0'} ${sym}`;
+}
+
+function setMaxAmount() {
+  const bal = STATE.balances[STATE.activeChain];
+  if (!bal) return;
+  // Leave a little for gas
+  const maxAmt = Math.max(0, bal.native - 0.002).toFixed(6);
+  document.getElementById('send-amount').value = maxAmt;
+  validateSendForm();
+}
+
+async function validateSendForm() {
+  const to     = document.getElementById('send-to').value.trim();
+  const amount = parseFloat(document.getElementById('send-amount').value);
+  const btn    = document.getElementById('send-btn');
+  const gasBox = document.getElementById('tx-confirm-box');
+  const addr   = STATE.session?.wallet?.address || '';
+  const chain  = CHAINS[STATE.activeChain];
+  const bal    = STATE.balances[STATE.activeChain];
+
+  const valid = ethers.isAddress(to) && amount > 0 && bal && amount <= bal.native;
+  btn.disabled = !valid;
+
+  if (valid) {
+    try {
+      const provider   = new ethers.JsonRpcProvider(chain.rpc);
+      const feeData    = await provider.getFeeData();
+      const gasLimit   = 21000n;
+      const gasPrice   = feeData.gasPrice || 0n;
+      const gasFeeWei  = gasLimit * gasPrice;
+      const gasFeeEth  = parseFloat(ethers.formatEther(gasFeeWei));
+      const gasPriceGwei = parseFloat(ethers.formatUnits(gasPrice, 'gwei')).toFixed(2);
+      const totalEth   = amount + gasFeeEth;
+
+      document.getElementById('gas-estimate').textContent    = '21,000 units';
+      document.getElementById('gas-price-display').textContent = `${gasPriceGwei} Gwei`;
+      document.getElementById('gas-total').textContent       = `${gasFeeEth.toFixed(6)} ${chain.symbol}`;
+
+      document.getElementById('confirm-from').textContent    = addr.slice(0,10)+'...'+addr.slice(-6);
+      document.getElementById('confirm-to').textContent      = to.slice(0,10)+'...'+to.slice(-6);
+      document.getElementById('confirm-network').textContent = chain.name;
+      document.getElementById('confirm-amount').textContent  = `${amount} ${chain.symbol}`;
+      document.getElementById('confirm-gas').textContent     = `${gasFeeEth.toFixed(6)} ${chain.symbol}`;
+      document.getElementById('confirm-total').textContent   = `${totalEth.toFixed(6)} ${chain.symbol}`;
+      gasBox.classList.remove('hidden');
+    } catch(e) { gasBox.classList.add('hidden'); }
+  } else {
+    gasBox.classList.add('hidden');
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SEND TRANSACTION (real)
+// ══════════════════════════════════════════════════════
+async function sendTransaction() {
+  const to       = document.getElementById('send-to').value.trim();
+  const amount   = document.getElementById('send-amount').value;
+  const password = document.getElementById('send-password').value;
+  const chainKey = STATE.activeChain;
+  const chain    = CHAINS[chainKey];
+  const btn      = document.getElementById('send-btn');
+  const result   = document.getElementById('send-result');
+
+  if (!ethers.isAddress(to)) { toast('Invalid recipient address.','error'); return; }
+  if (!amount || parseFloat(amount) <= 0) { toast('Invalid amount.','error'); return; }
+  if (!password) { toast('Enter your vault password to sign.','error'); return; }
+
+  btn.disabled = true;
+  document.getElementById('send-btn-text').innerHTML = '<span class="spinner"></span> Signing & Broadcasting...';
+  result.style.display = 'none';
+
+  try {
+    // Decrypt private key
+    const mnemonic  = await decryptMnemonic(STATE.vault, password);
+    const wallet    = ethers.Wallet.fromPhrase(mnemonic);
+    const provider  = new ethers.JsonRpcProvider(chain.rpc);
+    const connected = wallet.connect(provider);
+
+    const tx = await connected.sendTransaction({
+      to,
+      value: ethers.parseEther(amount)
+    });
+
+    toast(`Transaction broadcast! Hash: ${tx.hash.slice(0,14)}...`, 'success', 8000);
+    document.getElementById('send-password').value = '';
+    document.getElementById('send-amount').value   = '';
+    document.getElementById('send-to').value       = '';
+
+    result.style.display = 'block';
+    result.innerHTML = `
+      <div style="background:rgba(0,211,149,.06);border:1px solid rgba(0,211,149,.2);border-radius:9px;padding:14px">
+        <div style="font-size:12px;font-weight:700;color:var(--green);margin-bottom:6px">✓ Transaction Broadcast</div>
+        <div style="font-family:var(--mono);font-size:10px;color:var(--text3);word-break:break-all;margin-bottom:8px">
+          Hash: ${tx.hash}
+        </div>
+        <a href="${chain.explorer}/tx/${tx.hash}" target="_blank" class="btn btn-sm" style="text-decoration:none">
+          ↗ View on ${chain.name} Explorer
+        </a>
+      </div>`;
+
+    refreshBalances();
+  } catch(e) {
+    if (e.message.includes('invalid password') || e.message.includes('OperationError')) {
+      toast('Wrong password.', 'error');
+    } else {
+      toast('Transaction failed: ' + (e.reason || e.message), 'error');
+      result.style.display = 'block';
+      result.innerHTML = `<div style="background:rgba(255,77,109,.06);border:1px solid rgba(255,77,109,.2);border-radius:9px;padding:12px;font-size:11px;color:var(--red)">${e.reason || e.message}</div>`;
+    }
+  } finally {
+    btn.disabled = false;
+    document.getElementById('send-btn-text').textContent = '↗ Send Transaction';
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  HISTORY (Etherscan free API)
+// ══════════════════════════════════════════════════════
+async function loadHistory() {
+  if (!STATE.session) return;
+  const addr    = STATE.session.wallet.address;
+  const chainKey= document.getElementById('history-chain-filter')?.value || 'ethereum';
+  const chain   = CHAINS[chainKey];
+  const content = document.getElementById('history-content');
+
+  content.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text3)"><div class="spinner" style="margin:0 auto 8px"></div>Loading from blockchain...</div>';
+
+  // Etherscan free API (no key needed for basic calls, rate limited)
+  const apiBase = {
+    ethereum: 'https://api.etherscan.io/api',
+    polygon:  'https://api.polygonscan.com/api',
+    sepolia:  'https://api-sepolia.etherscan.io/api',
+  };
+
+  try {
+    const base = apiBase[chainKey];
+    if (!base) { content.innerHTML = '<div style="padding:20px;color:var(--text3);font-size:12px">Explorer not configured for this chain.</div>'; return; }
+
+    const url = `${base}?module=account&action=txlist&address=${addr}&startblock=0&endblock=99999999&page=1&offset=20&sort=desc`;
+    const res  = await fetch(url);
+    const data = await res.json();
+
+    if (data.status !== '1' || !data.result?.length) {
+      content.innerHTML = `
+        <div style="padding:20px;text-align:center">
+          <div style="font-size:14px;margin-bottom:8px">No transactions found</div>
+          <div style="font-size:11px;color:var(--text3)">This wallet has no transaction history on ${chain.name}</div>
+          <a href="${chain.explorer}/address/${addr}" target="_blank" class="btn btn-sm" style="margin-top:12px;text-decoration:none">View on Explorer ↗</a>
+        </div>`;
+      return;
+    }
+
+    const rows = data.result.map(tx => {
+      const isOut = tx.from.toLowerCase() === addr.toLowerCase();
+      const val   = parseFloat(ethers.formatEther(tx.value)).toFixed(4);
+      const date  = new Date(parseInt(tx.timeStamp)*1000).toLocaleDateString();
+      const time  = new Date(parseInt(tx.timeStamp)*1000).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      const status = tx.isError === '0' ? '<span class="badge badge-green">SUCCESS</span>' : '<span class="badge badge-red">FAILED</span>';
+      return `
+        <tr>
+          <td><div class="tx-icon ${isOut?'tx-type-send':'tx-type-recv'}" style="width:28px;height:28px;border-radius:7px;font-size:12px">${isOut?'↗':'↙'}</div></td>
+          <td>
+            <div style="font-size:12px;font-weight:700">${isOut?'Sent':'Received'} ${chain.symbol}</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--text3)">${date} ${time}</div>
+          </td>
+          <td style="font-family:var(--mono);font-size:10px;color:var(--text3)">${(isOut?tx.to:tx.from).slice(0,8)}...</td>
+          <td style="font-weight:700;color:${isOut?'var(--red)':'var(--green)'}">${isOut?'-':'+'} ${val} ${chain.symbol}</td>
+          <td>${status}</td>
+          <td><a href="${chain.explorer}/tx/${tx.hash}" target="_blank" class="btn btn-sm" style="text-decoration:none">View ↗</a></td>
+        </tr>`;
+    }).join('');
+
+    content.innerHTML = `
+      <table class="history-table">
+        <thead><tr>
+          <th></th><th>TYPE</th><th>ADDRESS</th><th>AMOUNT</th><th>STATUS</th><th>LINK</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  } catch(e) {
+    content.innerHTML = `
+      <div style="padding:20px;text-align:center">
+        <div style="font-size:12px;color:var(--text3);margin-bottom:10px">Could not load history (rate limited or network error).</div>
+        <a href="${chain.explorer}/address/${addr}" target="_blank" class="btn" style="text-decoration:none">View on Etherscan ↗</a>
+      </div>`;
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  SETTINGS
+// ══════════════════════════════════════════════════════
+function renderSettings() {
+  if (!STATE.session || !STATE.vault) return;
+  const addr = STATE.session.wallet.address;
+  document.getElementById('settings-address').textContent = addr;
+  document.getElementById('settings-nickname').textContent = STATE.vault.nickname || 'My Wallet';
+}
+
+function changeNickname() {
+  const name = prompt('Enter new wallet nickname:', STATE.vault.nickname || 'My Wallet');
+  if (!name) return;
+  STATE.vault.nickname = name.trim().slice(0,30);
+  localStorage.setItem(VAULT_KEY, JSON.stringify(STATE.vault));
+  document.getElementById('sb-wallet-name').textContent = STATE.vault.nickname;
+  renderSettings();
+  toast('Nickname updated.', 'success');
+}
+
+async function exportPrivateKey() {
+  openModal('modal-export');
+  document.getElementById('export-password').value = '';
+  document.getElementById('export-result').classList.add('hidden');
+}
+
+async function doExportPrivateKey() {
+  const pw = document.getElementById('export-password').value;
+  try {
+    const mnemonic   = await decryptMnemonic(STATE.vault, pw);
+    const wallet     = ethers.Wallet.fromPhrase(mnemonic);
+    const resultEl   = document.getElementById('export-result');
+    resultEl.textContent = wallet.privateKey;
+    resultEl.classList.remove('hidden');
+    toast('⚠️ Never share this key with anyone.', 'error', 8000);
+  } catch(e) {
+    toast('Wrong password.', 'error');
+  }
+}
+
+function confirmWipe() { openModal('modal-wipe'); }
+
+function wipeVault() {
+  localStorage.removeItem(VAULT_KEY);
+  localStorage.removeItem(SETTINGS_KEY);
+  STATE.vault   = null;
+  STATE.session = null;
+  clearInterval(STATE.sessionInterval);
+  closeModal('modal-wipe');
+  location.reload();
+}
+
+// ══════════════════════════════════════════════════════
+//  UTILITY
+// ══════════════════════════════════════════════════════
+function copyAddress() {
+  if (!STATE.session) return;
+  navigator.clipboard.writeText(STATE.session.wallet.address)
+    .then(() => toast('Address copied to clipboard.', 'success'))
+    .catch(() => toast('Copy failed — use manual selection.', 'error'));
+}
+
+function openExplorer(chainKey) {
+  const key   = chainKey || STATE.activeChain;
+  const chain = CHAINS[key];
+  const addr  = STATE.session?.wallet?.address;
+  if (addr && chain) window.open(`${chain.explorer}/address/${addr}`, '_blank');
+}
+
+// ══════════════════════════════════════════════════════
+//  INIT
+// ══════════════════════════════════════════════════════
+async function init() {
+  // Build import inputs
+  buildMnemonicInputs();
+
+  // Check for existing vault
+  const raw = localStorage.getItem(VAULT_KEY);
+
+  await new Promise(r => setTimeout(r, 900)); // Show loading briefly
+  document.getElementById('view-loading').classList.add('hidden');
+
+  if (!raw) {
+    showView('onboarding');
+    return;
+  }
+
+  try {
+    STATE.vault = JSON.parse(raw);
+    document.getElementById('lock-addr-display').textContent = STATE.vault.address || '0x...';
+    showView('locked');
+  } catch(e) {
+    localStorage.removeItem(VAULT_KEY);
+    showView('onboarding');
+  }
+}
+
+// Gas refresh every 30s
+setInterval(fetchGasPrice, 30_000);
+
+init();
+</script>
+</body>
+</html>
